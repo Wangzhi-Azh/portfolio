@@ -3,13 +3,38 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<!-- 兼容性守卫：脚本一旦出错就撤掉 html.js，让所有内容立刻可见（老浏览器兜底） -->
+<!-- 兼容性守卫：脚本一旦出错就撤掉 html.js，让所有内容立刻可见；作品网格用 data.js 兜底渲染 -->
 <script>
 (function () {
   var d = document.documentElement;
   d.className += ' js';
+  var done = false;
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function buildFallbackGrid() {
+    var g = document.getElementById('grid');
+    var D = window.PORTFOLIO;
+    if (!g || !D || !D.projects || !D.projects.length || g.getElementsByTagName('li').length) return;
+    var items = '';
+    for (var i = 0; i < D.projects.length; i++) {
+      var p = D.projects[i];
+      var src = 'assets/thumb/' + p.cover + '.webp';
+      items += '<li><a href="' + src + '" target="_blank" rel="noopener">' +
+        '<img src="' + src + '" alt="' + esc(p.title) + '" loading="lazy">' +
+        '<span><b>' + esc(p.title) + '</b><em>' + esc(p.subtitle || '') + '</em></span></a></li>';
+    }
+    g.style.display = 'block';
+    g.innerHTML = '<p class="grid-fallback__tip">当前浏览器未能运行完整脚本，以下是简化版作品列表（点击查看原图）。</p>' +
+      '<ul class="grid-fallback">' + items + '</ul>';
+  }
   window.__wzFallback = function () {
+    if (done) return;
+    done = true;
     d.className = d.className.replace(/(^|\s)js(\s|$)/, '$1');
+    try { buildFallbackGrid(); } catch (e) { /* 忽略 */ }
   };
   window.onerror = function () {
     if (!window.__wzReady) window.__wzFallback();
@@ -60,7 +85,7 @@
 <link rel="preload" as="image" href="assets/img/hero.webp" media="(min-width:901px)" />
 <link rel="preload" as="image" href="assets/img/hero-sm.webp" media="(max-width:900px)" />
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/mashan-subset.woff2" crossorigin />
-<link rel="stylesheet" href="styles.css?v=34" />
+<link rel="stylesheet" href="styles.css?v=35" />
 </head>
 <body>
 

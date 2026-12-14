@@ -356,6 +356,15 @@ body.menu-open .burger span:nth-child(2){transform:translateY(-4px) rotate(-45de
 
 /* ---------- grid cards ---------- */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(26px,3vw,46px) clamp(16px,2vw,30px)}
+
+/* 脚本失效时的兜底列表（由 index.html 头部守卫注入） */
+.grid-fallback__tip{margin:0 0 20px;font-size:.82rem;color:var(--ink-3);letter-spacing:.02em}
+.grid-fallback{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:clamp(18px,2vw,30px)}
+.grid-fallback a{display:block;text-decoration:none;color:inherit}
+.grid-fallback img{display:block;width:100%;height:auto;background:var(--white);box-shadow:0 16px 32px -32px rgba(20,22,26,.55)}
+.grid-fallback span{display:block;margin-top:10px;font-size:.86rem;line-height:1.5}
+.grid-fallback b{display:block;font-weight:600}
+.grid-fallback em{display:block;font-style:normal;font-size:.74rem;color:var(--ink-3);letter-spacing:.04em;margin-top:2px}
 .card{cursor:pointer;position:relative}
 .card.is-hidden{display:none}
 .card__media{
