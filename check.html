@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
+<title>浏览器自检 · 王智作品集</title>
+<style>
+  :root{--ink:#14161A;--ink2:#4C5059;--ink3:#73777F;--paper:#F4F3EF;--red:#C8102E;--ok:#1B7F4B}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 22px 60px;background:var(--paper);color:var(--ink);
+       font:15px/1.75 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+  h1{margin:0 0 6px;font-size:21px;letter-spacing:.01em}
+  .sub{margin:0 0 22px;color:var(--ink3);font-size:12.5px;letter-spacing:.04em}
+  .card{background:#fff;border:1px solid rgba(20,22,26,.08);padding:16px 18px;margin-bottom:14px}
+  .verdict{font-size:17px;font-weight:600;line-height:1.6}
+  .verdict.ok{color:var(--ok)}
+  .verdict.bad{color:var(--red)}
+  .ua{word-break:break-all;font:12.5px/1.7 ui-monospace,Consolas,monospace;background:#fff;padding:12px 14px;
+      border:1px solid rgba(20,22,26,.08);margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  td{padding:7px 0;border-bottom:1px solid rgba(20,22,26,.07);vertical-align:top}
+  td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .yes{color:var(--ok);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .shot{display:block;width:100%;height:auto;margin-top:10px;border:1px solid rgba(20,22,26,.12)}
+  .muted{color:var(--ink3);font-size:12.5px}
+  button{margin-top:6px;padding:10px 18px;border:0;background:var(--ink);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<h1>浏览器自检</h1>
+<p class="sub">王智 · 工业设计作品集 / wangzhi-azh.github.io</p>
+
+<div class="card">
+  <div class="verdict" id="verdict">正在检测…</div>
+  <p class="muted" id="verdictNote" style="margin:8px 0 0"></p>
+</div>
+
+<div class="ua" id="ua"></div>
+
+<div class="card">
+  <table id="tests"></table>
+</div>
+
+<div class="card">
+  <div class="muted" style="margin-bottom:8px">主站页面缩略预览（真实加载，可判断图片是否显示）：</div>
+  <img class="shot" id="probe" alt="测试图" />
+</div>
+
+<button type="button" id="copy">复制自检信息</button>
+
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  document.getElementById('ua').textContent = ua;
+
+  var rows = [];
+  function add(name, ok, detail) {
+    rows.push('<tr><td>' + name + (detail ? '<br><span class="muted">' + detail + '</span>' : '') +
+      '</td><td class="' + (ok ? 'yes' : 'no') + '">' + (ok ? '✓ 支持' : '✗ 不支持') + '</td></tr>');
+  }
+  function render() { document.getElementById('tests').innerHTML = rows.join(''); }
+
+  /* ---- 特性检测 ---- */
+  add('IntersectionObserver（滚动显现）', 'IntersectionObserver' in window);
+  add('Promise / async-await', typeof Promise === 'function' && (function () { try { new Function('async function a(){}'); return true; } catch (e) { return false; } })());
+  add('Object.fromEntries', typeof Object.fromEntries === 'function');
+  add('CSS Grid 布局', !!(window.CSS && CSS.supports && CSS.supports('display', 'grid')));
+  add('CSS clamp()', !!(window.CSS && CSS.supports && CSS.supports('width', 'clamp(1px,2px,3px)')));
+  add('CSS aspect-ratio', !!(window.CSS && CSS.supports && CSS.supports('aspect-ratio', '4/3')));
+  add('sessionStorage（可写）', (function () { try { sessionStorage.setItem('t', '1'); sessionStorage.removeItem('t'); return true; } catch (e) { return false; } })());
+
+  var sizeInfo = '屏幕 ' + screen.width + '×' + screen.height +
+    ' / 视口 ' + innerWidth + '×' + innerHeight + ' / 像素比 ' + (window.devicePixelRatio || 1);
+  rows.push('<tr><td>显示参数</td><td class="muted">' + sizeInfo + '</td></tr>');
+
+  /* ---- 站内图片能不能显示（同时用于判定 WebP 支持） ---- */
+  var probe = document.getElementById('probe');
+  var webpDone = false;
+  probe.onload = function () {
+    if (webpDone) return;
+    webpDone = true;
+    add('WebP 图片格式', true, '站内缩略图已成功解码');
+    render();
+  };
+  probe.onerror = function () {
+    if (webpDone) return;
+    webpDone = true;
+    add('WebP 图片格式', false, '老苹果设备需 iOS 14 / Safari 14 以上，否则图片空白');
+    render();
+  };
+  probe.src = 'assets/thumb/s09_05.webp?' + Date.now();
+  setTimeout(function () {
+    if (webpDone) return;
+    webpDone = true;
+    add('WebP 图片格式', false, '图片 3 秒内没加载出来');
+    render();
+  }, 3000);
+  render();
+
+  /* ---- 用 iframe 实测主站脚本 ---- */
+  var frame = document.createElement('iframe');
+  frame.style.cssText = 'position:absolute;left:-9999px;top:0;width:1100px;height:800px;border:0';
+  frame.src = 'index.html?check=' + Date.now();
+  document.body.appendChild(frame);
+
+  var early = {};
+
+  setTimeout(function () {
+    try {
+      var w = frame.contentWindow, doc = frame.contentDocument;
+      early.ready = !!w.__wzReady;
+      early.htmlClass = (doc.documentElement.className || '').trim();
+      early.cards = doc.getElementById('grid') ? doc.getElementById('grid').children.length : -1;
+      early.heroOpacity = doc.querySelector('.hero__big') ? getComputedStyle(doc.querySelector('.hero__big')).opacity : 'n/a';
+    } catch (e) { early.err = String(e).slice(0, 120); }
+  }, 3500);
+
+  setTimeout(function () {
+    var late = {};
+    try {
+      var w = frame.contentWindow, doc = frame.contentDocument;
+      late.ready = !!w.__wzReady;
+      late.htmlClass = (doc.documentElement.className || '').trim();
+      late.cards = doc.getElementById('grid') ? doc.getElementById('grid').children.length : -1;
+      late.heroOpacity = doc.querySelector('.hero__big') ? getComputedStyle(doc.querySelector('.hero__big')).opacity : 'n/a';
+      late.images = doc.images ? Array.prototype.filter.call(doc.images, function (i) { return i.complete && i.naturalWidth > 0 && i.getAttribute('loading') !== 'lazy'; }).length : -1;
+    } catch (e) { late.err = String(e).slice(0, 120); }
+
+    var ok = early.ready === true && late.cards > 0;
+    var v = document.getElementById('verdict');
+    v.className = 'verdict ' + (ok ? 'ok' : 'bad');
+    v.textContent = ok ? '主站脚本运行正常 —— 这台设备可以正常浏览' : '主站脚本没有正常运行 —— 这就是白屏的原因';
+    document.getElementById('verdictNote').textContent =
+      '脚本就绪：3.5 秒 ' + (early.ready ? '是' : '否') + ' / 8 秒 ' + (late.ready ? '是' : '否') +
+      '　作品数：3.5 秒 ' + early.cards + ' / 8 秒 ' + late.cards +
+      '　html.js：' + (late.htmlClass.indexOf('js') > -1 ? '有' : '已撤') +
+      '　标题可见度：' + late.heroOpacity +
+      '　首屏图片：' + late.images + ' 张' +
+      (late.err ? '　错误：' + late.err : '');
+
+    window.__report = [
+      '设备：' + ua,
+      '屏幕：' + sizeInfo,
+      'WebP：' + (webpDone && webp.width === 2 ? '支持' : '不支持'),
+      '主站脚本：' + (ok ? '正常' : '失败'),
+      '3.5s ready=' + early.ready + ' cards=' + early.cards,
+      '8s ready=' + late.ready + ' cards=' + late.cards + ' htmlClass="' + late.htmlClass + '" images=' + late.images
+    ].join('\n');
+  }, 8000);
+
+  document.getElementById('copy').onclick = function () {
+    var txt = window.__report || document.getElementById('verdict').textContent;
+    var ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    this.textContent = '已复制，发给王智即可';
+  };
+})();
+</script>
+</body>
+</html>
