@@ -516,8 +516,8 @@ body.menu-open .burger span:nth-child(2){transform:translateY(-4px) rotate(-45de
 /* =========================================================
    REVEAL
    ========================================================= */
-.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
-.reveal.is-in{opacity:1;transform:none}
+html.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+html.js .reveal.is-in{opacity:1;transform:none}
 
 /* ---------- handwriting faces (subset, OFL) ---------- */
 @font-face{

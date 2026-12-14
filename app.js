@@ -14,7 +14,7 @@
   const DATA = window.PORTFOLIO || { categories: [], projects: [] };
   const PROJECTS = DATA.projects || [];
   const CATS = DATA.categories || [];
-  const CAT_LABEL = Object.fromEntries(CATS.map((c) => [c.id, c.label]));
+  const CAT_LABEL = CATS.reduce((acc, c) => { acc[c.id] = c.label; return acc; }, {});
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -56,23 +56,36 @@
       nodes.forEach((n) => revealOne(n));
       return;
     }
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const el = entry.target;
-          const siblings = Array.from(el.parentElement.children).filter((c) => c.classList.contains('reveal'));
-          revealOne(el, Math.min(siblings.indexOf(el), 6) * 70);
-          io.unobserve(el);
-        });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
-    );
+    let io;
+    try {
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            const siblings = Array.from(el.parentElement.children).filter((c) => c.classList.contains('reveal'));
+            revealOne(el, Math.min(siblings.indexOf(el), 6) * 70);
+            io.unobserve(el);
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+      );
+    } catch (err) {
+      nodes.forEach((n) => revealOne(n));
+      return;
+    }
     nodes.forEach((n) => io.observe(n));
   };
 
   /* ---- 预加载遮罩：首屏字体与主图就绪后淡出，最多等 2.6 秒 ---- */
-  const startReveals = () => revealAll($$('.reveal'));
+  const startReveals = () => {
+    revealAll($$('.reveal'));
+    /* 兜底：若 2.5 秒后仍无任何元素显现（老内核 / 观察器不触发），直接全量显示 */
+    window.setTimeout(() => {
+      if (document.querySelector('.reveal.is-in')) return;
+      $$('.reveal').forEach((n) => n.classList.add('is-in'));
+    }, 2500);
+  };
   const preloader = $('#preloader');
   const heroImg = $('.hero__frame img');
   const heroReady = new Promise((resolve) => {
@@ -106,6 +119,7 @@
   } else {
     startReveals();
   }
+  window.__wzReady = true;
 
   /* ---- 轻提示 ---- */
   const toast = $('#toast');
@@ -229,17 +243,22 @@
 
   const counters = $$('[data-count]');
   if (supportsIO && !prefersReduced) {
-    const cio = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          runCount(entry.target);
-          cio.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.6 }
-    );
-    counters.forEach((c) => cio.observe(c));
+    let cio;
+    try {
+      cio = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            runCount(entry.target);
+            cio.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.6 }
+      );
+      counters.forEach((c) => cio.observe(c));
+    } catch (err) {
+      counters.forEach(finishCount);
+    }
   } else {
     counters.forEach(finishCount);
   }

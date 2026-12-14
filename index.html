@@ -3,6 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- 兼容性守卫：脚本一旦出错就撤掉 html.js，让所有内容立刻可见（老浏览器兜底） -->
+<script>
+(function () {
+  var d = document.documentElement;
+  d.className += ' js';
+  window.__wzFallback = function () {
+    d.className = d.className.replace(/(^|\s)js(\s|$)/, '$1');
+  };
+  window.onerror = function () {
+    if (!window.__wzReady) window.__wzFallback();
+  };
+  setTimeout(function () {
+    if (!window.__wzReady) window.__wzFallback();
+  }, 6000);
+})();
+</script>
 <title>王智 · 工业设计作品集 | WANG ZHI PORTFOLIO</title>
 <meta name="description" content="王智 — 工业设计 / AGV 产品外观设计 / 监控界面 / 三维效果图。2018—2024 年作品精选。" />
 <meta name="theme-color" content="#F4F3EF" />
@@ -44,7 +60,7 @@
 <link rel="preload" as="image" href="assets/img/hero.webp" media="(min-width:901px)" />
 <link rel="preload" as="image" href="assets/img/hero-sm.webp" media="(max-width:900px)" />
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/mashan-subset.woff2" crossorigin />
-<link rel="stylesheet" href="styles.css?v=33" />
+<link rel="stylesheet" href="styles.css?v=34" />
 </head>
 <body>
 
@@ -55,7 +71,7 @@
     <p class="preloader__hint mono">PORTFOLIO · 2018—2024</p>
   </div>
 </div>
-<noscript><style>.preloader{display:none}</style></noscript>
+<noscript><style>.preloader{display:none}.reveal{opacity:1 !important;transform:none !important}</style></noscript>
 
 <a class="skip-link" href="#work">跳到作品</a>
 
@@ -461,7 +477,26 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=33" defer></script>
-<script src="app.js?v=33" defer></script>
+<!-- 脚本按顺序加载，失败自动重试：国内访问 GitHub Pages 偶发单文件超时 -->
+<script>
+(function () {
+  var files = ['data.js?v=34', 'app.js?v=34'];
+  var i = 0, attempt = 0;
+  function next() {
+    if (i >= files.length) return;
+    var s = document.createElement('script');
+    s.src = files[i] + (attempt ? '&r=' + attempt : '');
+    s.async = false;
+    s.onload = function () { i++; attempt = 0; next(); };
+    s.onerror = function () {
+      attempt++;
+      if (attempt < 5) { setTimeout(next, 500 * attempt); }
+      else { i++; attempt = 0; next(); }
+    };
+    document.body.appendChild(s);
+  }
+  next();
+})();
+</script>
 </body>
 </html>
